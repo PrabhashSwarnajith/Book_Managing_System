@@ -6,62 +6,69 @@ import com.zerocode.Book_Managing_System.model.Book;
 import com.zerocode.Book_Managing_System.repository.BooksRepository;
 import com.zerocode.Book_Managing_System.service.BookService;
 import lombok.AllArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @AllArgsConstructor
 @Service
 public class BookServiceImpl implements BookService {
 
-    private BooksRepository booksRepository;
-
+    private final BooksRepository booksRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public List<BookResponse> returnAllBooks() {
-
-        List<Book> books = booksRepository.findAll();
-        List<BookResponse> bookList = new ArrayList<>();
-
-        bookList.add(books);
-
-        System.out.println(" Get All Book ");
-        return bookList;
+        // Optimization: Using projected query to avoid loading full entities
+        return booksRepository.findAllProjected();
     }
 
     @Override
+    @Transactional
     public BookResponse addBook(BookRequest bookRequest) {
-        Book response = new Book();
+        Book book = new Book();
+        book.setBookName(bookRequest.getBookName());
+        book.setBookPrice(bookRequest.getBookPrice());
+        book.setBookAuthor(bookRequest.getBookAuthor());
 
-        response.setBookName(book.getBookName());
-        response.setBookPrice(book.getBookPrice());
-
-        System.out.println(" Add Book ");
-
-        return booksRepository.save(response);
+        Book savedBook = booksRepository.save(book);
+        return mapToResponse(savedBook, "Added Successfully");
     }
 
     @Override
+    @Transactional
     public BookResponse removeBook(Long bookId) {
-        System.out.println(" Delete book " + bookId);
         booksRepository.deleteById(bookId);
-        return new Book();
+        BookResponse response = new BookResponse();
+        response.setMassage("Deleted Successfully");
+        return response;
     }
 
-
     @Override
+    @Transactional
     public BookResponse updateBook(BookRequest bookRequest, Long bookId) {
-
-         booksRepository.findById(bookId)
-                .map(book1 -> {
-                    book1.setBookName(book.getBookName());
-                    book1.setBookPrice(book.getBookPrice());
-                    System.out.println(" Update Book "+ bookId);
-                    return booksRepository.save(book1);
+        return booksRepository.findById(bookId)
+                .map(book -> {
+                    book.setBookName(bookRequest.getBookName());
+                    book.setBookPrice(bookRequest.getBookPrice());
+                    book.setBookAuthor(bookRequest.getBookAuthor());
+                    // Changes are automatically flushed at end of @Transactional method
+                    return mapToResponse(book, "Updated Successfully");
+                }).orElseGet(() -> {
+                    BookResponse response = new BookResponse();
+                    response.setMassage("Book not found");
+                    return response;
                 });
-        return null;
+    }
+
+    private BookResponse mapToResponse(Book book, String message) {
+        return new BookResponse(
+                book.getBookName(),
+                book.getBookPrice(),
+                book.getBookAuthor(),
+                message
+        );
     }
 }
 

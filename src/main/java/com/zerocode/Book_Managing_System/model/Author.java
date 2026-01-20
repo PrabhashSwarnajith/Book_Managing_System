@@ -14,7 +14,7 @@ public class Author {
     private Long authorId;
     private String authorName;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     private Author author;
 
 }
