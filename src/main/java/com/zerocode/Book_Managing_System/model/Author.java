@@ -1,10 +1,12 @@
 package com.zerocode.Book_Managing_System.model;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "author")
 public class Author {
@@ -14,7 +16,7 @@ public class Author {
     private Long authorId;
     private String authorName;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     private Author author;
 
 }
