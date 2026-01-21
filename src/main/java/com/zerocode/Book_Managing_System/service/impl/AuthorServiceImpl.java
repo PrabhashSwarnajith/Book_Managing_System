@@ -6,6 +6,7 @@ import com.zerocode.Book_Managing_System.repository.AuthorRepository;
 import com.zerocode.Book_Managing_System.service.AuthorService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -18,18 +19,21 @@ public class AuthorServiceImpl implements AuthorService {
 
 
     @Override
+    @Transactional(readOnly = true)
     public List<Author> returnAuthors() {
         System.out.println(" All Authors ");
          return authorRepository.findAll();
     }
 
     @Override
+    @Transactional
     public Author addAuthors(Author author) {
         System.out.println(" Add New Author ");
         return authorRepository.save(author);
     }
 
     @Override
+    @Transactional
     public void removeAuthor(Long authorId) {
         System.out.println(" Delete Author " + authorId );
         authorRepository.deleteById(authorId);
