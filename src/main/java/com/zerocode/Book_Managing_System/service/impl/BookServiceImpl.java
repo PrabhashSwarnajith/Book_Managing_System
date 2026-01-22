@@ -8,6 +8,7 @@ import com.zerocode.Book_Managing_System.service.BookService;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,49 +20,47 @@ public class BookServiceImpl implements BookService {
     private BooksRepository booksRepository;
 
 
+    @Transactional(readOnly = true)
     @Override
     public List<BookResponse> returnAllBooks() {
-
-        List<Book> books = booksRepository.findAll();
-        List<BookResponse> bookList = new ArrayList<>();
-
-        bookList.add(books);
-
         System.out.println(" Get All Book ");
-        return bookList;
+        return booksRepository.findAllProjectedBy();
     }
 
     @Override
     public BookResponse addBook(BookRequest bookRequest) {
-        Book response = new Book();
+        Book book = new Book();
 
-        response.setBookName(book.getBookName());
-        response.setBookPrice(book.getBookPrice());
+        book.setBookName(bookRequest.getBookName());
+        book.setBookPrice(bookRequest.getBookPrice());
+        book.setBookAuthor(bookRequest.getBookAuthor());
 
         System.out.println(" Add Book ");
 
-        return booksRepository.save(response);
+        Book savedBook = booksRepository.save(book);
+        return new BookResponse(savedBook.getBookName(), savedBook.getBookPrice(), savedBook.getBookAuthor(), "Book added successfully");
     }
 
     @Override
     public BookResponse removeBook(Long bookId) {
         System.out.println(" Delete book " + bookId);
         booksRepository.deleteById(bookId);
-        return new Book();
+        return new BookResponse(null, null, null, "Book deleted successfully");
     }
 
 
     @Override
     public BookResponse updateBook(BookRequest bookRequest, Long bookId) {
 
-         booksRepository.findById(bookId)
+        return booksRepository.findById(bookId)
                 .map(book1 -> {
-                    book1.setBookName(book.getBookName());
-                    book1.setBookPrice(book.getBookPrice());
+                    book1.setBookName(bookRequest.getBookName());
+                    book1.setBookPrice(bookRequest.getBookPrice());
+                    book1.setBookAuthor(bookRequest.getBookAuthor());
                     System.out.println(" Update Book "+ bookId);
-                    return booksRepository.save(book1);
-                });
-        return null;
+                    Book updatedBook = booksRepository.save(book1);
+                    return new BookResponse(updatedBook.getBookName(), updatedBook.getBookPrice(), updatedBook.getBookAuthor(), "Update Book " + bookId);
+                }).orElse(new BookResponse(null, null, null, "Book not found"));
     }
 }
 
